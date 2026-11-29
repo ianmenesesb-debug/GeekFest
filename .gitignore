@@ -1,0 +1,23 @@
+# Python / Flask
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+env/
+.env
+*.egg-info/
+
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+.vscode/
+local.properties
+
+# Sistema
+.DS_Store
+Thumbs.db
