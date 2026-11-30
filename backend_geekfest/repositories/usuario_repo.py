@@ -1,36 +1,76 @@
+import sqlite3
 from database.connection import get_connection
+
+
+def _is_sqlite(conn) -> bool:
+  return isinstance(conn, sqlite3.Connection)
+
+
+def _sql(conn, query: str) -> str:
+  if _is_sqlite(conn):
+    return query.replace("%s", "?")
+  return query
+
+
+def _executar(conn, query: str, params=(), dictionary: bool = False):
+  if _is_sqlite(conn):
+    cur = conn.cursor()
+    cur.execute(_sql(conn, query), params)
+    return cur, dictionary
+  cur = conn.cursor(dictionary=dictionary)
+  cur.execute(query, params)
+  return cur, False
+
+
+def _fetchone_dict(cur, as_dict: bool):
+  row = cur.fetchone()
+  if row is None:
+    return None
+  if as_dict and isinstance(row, sqlite3.Row):
+    return dict(row)
+  return row
 
 
 def buscar_por_email(email: str):
   conn = get_connection()
-  cursor = conn.cursor(dictionary=True)
+  cur = None
   try:
-    cursor.execute("SELECT * FROM usuarios WHERE email = %s", (email,))
-    return cursor.fetchone()
+    cur, as_dict = _executar(
+        conn,
+        "SELECT * FROM usuarios WHERE email = %s",
+        (email,),
+        dictionary=True,
+    )
+    return _fetchone_dict(cur, as_dict)
   finally:
-    cursor.close()
+    if cur is not None:
+      cur.close()
     conn.close()
 
 
 def buscar_por_id(usuario_id: int):
   conn = get_connection()
-  cursor = conn.cursor(dictionary=True)
+  cur = None
   try:
-    cursor.execute(
+    cur, as_dict = _executar(
+        conn,
         "SELECT id, nome, nickname_geek, email FROM usuarios WHERE id = %s",
         (usuario_id,),
+        dictionary=True,
     )
-    return cursor.fetchone()
+    return _fetchone_dict(cur, as_dict)
   finally:
-    cursor.close()
+    if cur is not None:
+      cur.close()
     conn.close()
 
 
 def criar_usuario(nome: str, nickname_geek: str, email: str, senha_hash: str):
   conn = get_connection()
-  cursor = conn.cursor()
+  cur = None
   try:
-    cursor.execute(
+    cur, _ = _executar(
+        conn,
         """
             INSERT INTO usuarios (nome, nickname_geek, email, senha_hash)
             VALUES (%s, %s, %s, %s)
@@ -38,32 +78,36 @@ def criar_usuario(nome: str, nickname_geek: str, email: str, senha_hash: str):
         (nome, nickname_geek, email, senha_hash),
     )
     conn.commit()
-    return cursor.lastrowid
+    return cur.lastrowid
   finally:
-    cursor.close()
+    if cur is not None:
+      cur.close()
     conn.close()
 
 
 def salvar_codigo_recuperacao(email: str, codigo: str):
   conn = get_connection()
-  cursor = conn.cursor()
+  cur = None
   try:
-    cursor.execute(
+    cur, _ = _executar(
+        conn,
         "UPDATE usuarios SET codigo_recuperacao = %s WHERE email = %s",
         (codigo, email),
     )
     conn.commit()
-    return cursor.rowcount > 0
+    return cur.rowcount > 0
   finally:
-    cursor.close()
+    if cur is not None:
+      cur.close()
     conn.close()
 
 
 def atualizar_senha_por_email(email: str, nova_senha_hash: str):
   conn = get_connection()
-  cursor = conn.cursor()
+  cur = None
   try:
-    cursor.execute(
+    cur, _ = _executar(
+        conn,
         """
             UPDATE usuarios
             SET senha_hash = %s, codigo_recuperacao = NULL
@@ -72,17 +116,19 @@ def atualizar_senha_por_email(email: str, nova_senha_hash: str):
         (nova_senha_hash, email),
     )
     conn.commit()
-    return cursor.rowcount > 0
+    return cur.rowcount > 0
   finally:
-    cursor.close()
+    if cur is not None:
+      cur.close()
     conn.close()
 
 
 def redefinir_senha_por_codigo(email: str, codigo: str, nova_senha_hash: str):
   conn = get_connection()
-  cursor = conn.cursor()
+  cur = None
   try:
-    cursor.execute(
+    cur, _ = _executar(
+        conn,
         """
             UPDATE usuarios
             SET senha_hash = %s, codigo_recuperacao = NULL
@@ -91,35 +137,43 @@ def redefinir_senha_por_codigo(email: str, codigo: str, nova_senha_hash: str):
         (nova_senha_hash, email, codigo),
     )
     conn.commit()
-    return cursor.rowcount > 0
+    return cur.rowcount > 0
   finally:
-    cursor.close()
+    if cur is not None:
+      cur.close()
     conn.close()
 
 
 def excluir_usuario(usuario_id: int):
   conn = get_connection()
-  cursor = conn.cursor()
+  cur = None
   try:
-    cursor.execute("DELETE FROM inscricoes WHERE usuario_id = %s", (usuario_id,))
+    cur, _ = _executar(
+        conn, "DELETE FROM inscricoes WHERE usuario_id = %s", (usuario_id,)
+    )
     try:
-      cursor.execute(
+      _executar(
+          conn,
           "UPDATE atracoes SET criador_id = NULL WHERE criador_id = %s",
           (usuario_id,),
       )
     except Exception:
-      cursor.execute(
+      _executar(
+          conn,
           """
                 DELETE FROM inscricoes
                 WHERE atracao_id IN (SELECT id FROM atracoes WHERE criador_id = %s)
                 """,
           (usuario_id,),
       )
-      cursor.execute("DELETE FROM atracoes WHERE criador_id = %s", (usuario_id,))
+      _executar(
+          conn, "DELETE FROM atracoes WHERE criador_id = %s", (usuario_id,)
+      )
 
-    cursor.execute("DELETE FROM usuarios WHERE id = %s", (usuario_id,))
+    _executar(conn, "DELETE FROM usuarios WHERE id = %s", (usuario_id,))
     conn.commit()
-    return cursor.rowcount > 0
+    return cur.rowcount > 0
   finally:
-    cursor.close()
+    if cur is not None:
+      cur.close()
     conn.close()

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
+import '../services/api_service.dart';
 import '../viewmodels/atracao_viewmodel.dart';
 import '../viewmodels/auth_viewmodel.dart';
 import '../widgets/comprovante_dialog.dart';
@@ -14,8 +15,6 @@ class PerfilView extends StatefulWidget {
 }
 
 class _PerfilViewState extends State<PerfilView> {
-  
-  static const String _baseUrl = 'http://127.0.0.1:5000';
   List<dynamic> _eventosOrganizador = [];
 
   @override
@@ -33,7 +32,7 @@ class _PerfilViewState extends State<PerfilView> {
   Future<void> _carregarEventosOrganizador(int usuarioId) async {
     try {
       final res = await http.get(
-        Uri.parse('$_baseUrl/organizador/$usuarioId/inscricoes'),
+        Uri.parse('${ApiService.baseUrl}/organizador/$usuarioId/inscricoes'),
         headers: {'Content-Type': 'application/json'},
       );
       if (res.statusCode >= 200 && res.statusCode < 300 && mounted) {
@@ -42,9 +41,7 @@ class _PerfilViewState extends State<PerfilView> {
           _eventosOrganizador = (data['eventos'] as List<dynamic>?) ?? [];
         });
       }
-    } catch (_) {
-      
-    }
+    } catch (_) {}
   }
 
   void _mostrarMsg(String texto) {
@@ -56,7 +53,7 @@ class _PerfilViewState extends State<PerfilView> {
     try {
       final atracaoVM = Provider.of<AtracaoViewModel>(context, listen: false);
       final res = await http.post(
-        Uri.parse('$_baseUrl/inscricoes/$inscricaoId/reembolso'),
+        Uri.parse('${ApiService.baseUrl}/inscricoes/$inscricaoId/reembolso'),
         headers: {'Content-Type': 'application/json'},
       );
       final data = jsonDecode(res.body) as Map<String, dynamic>;
@@ -75,7 +72,7 @@ class _PerfilViewState extends State<PerfilView> {
     try {
       final atracaoVM = Provider.of<AtracaoViewModel>(context, listen: false);
       final res = await http.post(
-        Uri.parse('$_baseUrl/inscricoes/$inscricaoId/sair-fila'),
+        Uri.parse('${ApiService.baseUrl}/inscricoes/$inscricaoId/sair-fila'),
         headers: {'Content-Type': 'application/json'},
       );
       final data = jsonDecode(res.body) as Map<String, dynamic>;
@@ -116,7 +113,7 @@ class _PerfilViewState extends State<PerfilView> {
     try {
       final authVM = Provider.of<AuthViewModel>(context, listen: false);
       final res = await http.post(
-        Uri.parse('$_baseUrl/auth/conta/$usuarioId'),
+        Uri.parse('${ApiService.baseUrl}/auth/conta/$usuarioId'),
         headers: {'Content-Type': 'application/json'},
       );
       final data = jsonDecode(res.body) as Map<String, dynamic>;
@@ -341,7 +338,6 @@ class OrganizadorEventosView extends StatefulWidget {
 }
 
 class _OrganizadorEventosViewState extends State<OrganizadorEventosView> {
-  static const String _baseUrl = 'http://127.0.0.1:5000';
   bool _carregando = false;
   String? _erro;
   late List<dynamic> _eventos;
@@ -364,7 +360,7 @@ class _OrganizadorEventosViewState extends State<OrganizadorEventosView> {
 
     try {
       final res = await http.get(
-        Uri.parse('$_baseUrl/organizador/${user.id}/inscricoes'),
+        Uri.parse('${ApiService.baseUrl}/organizador/${user.id}/inscricoes'),
         headers: {'Content-Type': 'application/json'},
       );
       final data = jsonDecode(res.body) as Map<String, dynamic>;

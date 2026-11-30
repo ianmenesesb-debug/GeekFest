@@ -14,6 +14,25 @@ class _RecuperarSenhaViewState extends State<RecuperarSenhaView> {
   String? _mensagemSucesso;
 
   @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _enviarRecuperacao(AuthViewModel authVM) async {
+    if (authVM.carregando) return;
+    final msg = await authVM.recuperarSenha(_emailController.text);
+    if (!context.mounted) return;
+    if (msg != null) {
+      setState(() => _mensagemSucesso = msg);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(authVM.erro ?? 'Falha ao enviar recuperação')),
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final authVM = Provider.of<AuthViewModel>(context);
 
@@ -32,7 +51,9 @@ class _RecuperarSenhaViewState extends State<RecuperarSenhaView> {
               TextField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.send,
                 decoration: const InputDecoration(labelText: 'E-mail', border: OutlineInputBorder()),
+                onSubmitted: (_) => _enviarRecuperacao(authVM),
               ),
               const SizedBox(height: 24),
               ElevatedButton(
@@ -40,19 +61,7 @@ class _RecuperarSenhaViewState extends State<RecuperarSenhaView> {
                   backgroundColor: Colors.deepPurple,
                   minimumSize: const Size.fromHeight(50),
                 ),
-                onPressed: authVM.carregando
-                    ? null
-                    : () async {
-                        final msg = await authVM.recuperarSenha(_emailController.text);
-                        if (!context.mounted) return;
-                        if (msg != null) {
-                          setState(() => _mensagemSucesso = msg);
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(authVM.erro ?? 'Falha ao enviar recuperação')),
-                          );
-                        }
-                      },
+                onPressed: authVM.carregando ? null : () => _enviarRecuperacao(authVM),
                 child: authVM.carregando
                     ? const CircularProgressIndicator(color: Colors.white)
                     : const Text('Enviar Instruções', style: TextStyle(color: Colors.white)),

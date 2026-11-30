@@ -5,8 +5,10 @@ load_dotenv()
 
 
 class Config:
-  DEBUG = os.getenv("FLASK_DEBUG", "True").lower() == "true"
+  DEBUG = os.getenv("FLASK_DEBUG", "False").lower() == "true"
   SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key-change-in-prod")
+
+  USE_SQLITE = os.getenv("USE_SQLITE", "False").lower() == "true"
 
   MYSQL_HOST = os.getenv("MYSQL_HOST", "localhost")
   MYSQL_PORT = int(os.getenv("MYSQL_PORT", "3306"))

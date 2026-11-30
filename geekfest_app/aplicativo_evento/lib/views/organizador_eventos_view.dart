@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
+import '../services/api_service.dart';
 import '../viewmodels/auth_viewmodel.dart';
 
 class OrganizadorEventosView extends StatefulWidget {
@@ -12,7 +13,6 @@ class OrganizadorEventosView extends StatefulWidget {
 }
 
 class _OrganizadorEventosViewState extends State<OrganizadorEventosView> {
-  static const String _baseUrl = 'http://127.0.0.1:5000';
   bool _carregando = true;
   String? _erro;
   List<dynamic> _eventos = [];
@@ -40,7 +40,7 @@ class _OrganizadorEventosViewState extends State<OrganizadorEventosView> {
 
     try {
       final res = await http.get(
-        Uri.parse('$_baseUrl/organizador/${user.id}/inscricoes'),
+        Uri.parse('${ApiService.baseUrl}/organizador/${user.id}/inscricoes'),
         headers: {'Content-Type': 'application/json'},
       );
       final data = jsonDecode(res.body) as Map<String, dynamic>;

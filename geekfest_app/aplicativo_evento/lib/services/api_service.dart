@@ -1,7 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import '../models/atracao_model.dart';
 import '../models/inscricao_model.dart';
@@ -17,12 +15,11 @@ class ApiException implements Exception {
 
 class ApiService {
   static const String _envApiUrl = String.fromEnvironment('API_URL');
+  static const String _producaoUrl = 'https://ianmb.pythonanywhere.com';
 
   static String get baseUrl {
     if (_envApiUrl.isNotEmpty) return _envApiUrl;
-    if (kIsWeb) return 'http://127.0.0.1:5000';
-    if (Platform.isAndroid) return 'http://10.0.2.2:5000';
-    return 'http://127.0.0.1:5000';
+    return _producaoUrl;
   }
 
   static Map<String, dynamic> _decodificarResposta(http.Response response) {
@@ -203,6 +200,19 @@ class ApiService {
   static Future<void> cancelarInscricao(int inscricaoId) async {
     final res = await http.delete(Uri.parse('$baseUrl/inscricoes/$inscricaoId'));
     _decodificarResposta(res);
+  }
+
+  static Future<String> solicitarReembolso(int inscricaoId, {int? usuarioId, String? motivo}) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/inscricoes/$inscricaoId/reembolso'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        if (usuarioId != null) 'usuario_id': usuarioId,
+        if (motivo != null && motivo.isNotEmpty) 'motivo': motivo,
+      }),
+    );
+    final data = _decodificarResposta(res);
+    return data['mensagem']?.toString() ?? 'Solicitação de reembolso enviada.';
   }
 
   static Future<dynamic> obterParticipantesAtracao(int atracaoId) async {
